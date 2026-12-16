@@ -42,6 +42,8 @@ export class HUD {
   private btnMic!: HTMLButtonElement;
   private btnFile!: HTMLButtonElement;
   private btnGen!: HTMLButtonElement;
+  private bottomLeftPlaque!: HTMLElement;
+  private btnMobileControls!: HTMLButtonElement;
 
   private drawerFile!: HTMLElement;
   private drawerGen!: HTMLElement;
@@ -168,8 +170,11 @@ export class HUD {
       </div>
 
       <!-- Bottom-Left: Input Source Switcher -->
-      <section class="hud-plaque hud-bottom-left" aria-label="Acoustic Input">
-        <div class="section-label">INPUT SOURCE</div>
+      <section id="hud-bottom-left" class="hud-plaque hud-bottom-left" aria-label="Acoustic Input">
+        <div class="source-header-row">
+          <div class="section-label">INPUT SOURCE</div>
+          <button type="button" id="btn-mobile-controls" class="mobile-controls-btn">[CONTROLS]</button>
+        </div>
         <div class="source-tabs">
           <button type="button" id="src-mic" class="ctrl-btn">[MIC]</button>
           <button type="button" id="src-file" class="ctrl-btn">[AUDIO FILE]</button>
@@ -304,6 +309,8 @@ export class HUD {
     this.btnDnaSvg = this.q('#btn-dna-svg');
     this.dnaRecordStatus = this.q('#dna-record-status');
 
+    this.bottomLeftPlaque = this.q('#hud-bottom-left');
+    this.btnMobileControls = this.q('#btn-mobile-controls');
     this.btnMic = this.q('#src-mic');
     this.btnFile = this.q('#src-file');
     this.btnGen = this.q('#src-gen');
@@ -407,6 +414,11 @@ export class HUD {
     });
     this.btnDnaSvg.addEventListener('click', () => {
       this.onDNAExportSVG?.();
+    });
+
+    this.btnMobileControls.addEventListener('click', () => {
+      const open = this.bottomLeftPlaque.classList.toggle('mobile-controls-open');
+      this.btnMobileControls.classList.toggle('active', open);
     });
 
     this.btnMic.addEventListener('click', () => {
