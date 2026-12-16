@@ -1,0 +1,21 @@
+{
+  "name": "echo-sound-lab",
+  "private": true,
+  "version": "0.0.1",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5188 --strictPort",
+    "build": "tsc && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "meyda": "^5.6.3",
+    "three": "^0.172.0"
+  },
+  "devDependencies": {
+    "@types/meyda": "^5.3.0",
+    "@types/three": "^0.172.0",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.5"
+  }
+}
