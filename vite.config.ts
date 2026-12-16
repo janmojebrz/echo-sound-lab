@@ -9,4 +9,13 @@ export default defineConfig({
     port: 4188,
     strictPort: true,
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'vendor-three': ['three'],
+        },
+      },
+    },
+  },
 });

@@ -21,6 +21,8 @@ export class HUD {
   public onDNAResetView?: () => void;
   public onDNAExportPNG?: () => void;
   public onDNAExportSVG?: () => void;
+  public onRecordClipToggle?: () => void;
+  public onPresetChange?: () => void;
 
   private expButtons: Map<ExperienceId, HTMLButtonElement> = new Map();
   private camStrip!: HTMLElement;
@@ -85,7 +87,12 @@ export class HUD {
   private numHigh!: HTMLElement;
 
   private btnHudToggle!: HTMLButtonElement;
+  private btnRecClip!: HTMLButtonElement;
   private epistemicEl!: HTMLElement;
+
+  private onboardingOverlay!: HTMLElement;
+  private btnOnboardMic!: HTMLButtonElement;
+  private btnOnboardDemo!: HTMLButtonElement;
 
   private readonly onKeyDownBound: (e: KeyboardEvent) => void;
 
@@ -134,10 +141,30 @@ export class HUD {
         </div>
       </section>
 
-      <!-- Top-Right: HUD Toggle & Epistemic Badge -->
+      <!-- Top-Right: HUD Toggle, Clip Recorder & Epistemic Badge -->
       <div class="hud-plaque hud-top-right hud-toggle-wrap">
-        <button type="button" id="btn-hud-toggle" class="hud-toggle-btn">[H] HIDE HUD</button>
+        <div class="hud-top-actions">
+          <button type="button" id="btn-rec-clip" class="hud-toggle-btn">[REC CLIP]</button>
+          <button type="button" id="btn-hud-toggle" class="hud-toggle-btn">[H] HIDE HUD</button>
+        </div>
         <div id="epistemic-badge" class="epistemic-badge">MODE 00 // ACOUSTIC CALIBRATION — DIRECT SIGNAL TELEMETRY</div>
+      </div>
+
+      <!-- First-Visit Start Overlay -->
+      <div id="echo-onboarding" class="onboarding-overlay" role="dialog" aria-label="Initialize Acoustic Engine">
+        <div class="onboarding-plaque">
+          <div class="onboarding-title">ECHO // DIGITAL SOUND LABORATORY</div>
+          <div class="onboarding-copy">
+            100% client-side Web Audio &amp; WebGL acoustic laboratory. Select an input source to initialize the audio context.
+          </div>
+          <div class="onboarding-actions">
+            <button type="button" id="onboard-mic" class="ctrl-btn">[USE MICROPHONE]</button>
+            <button type="button" id="onboard-demo" class="ctrl-btn active">[PLAY BUILT-IN DEMO]</button>
+          </div>
+          <div class="onboarding-hints">
+            KEYS: [1–5] MODES &nbsp;•&nbsp; [SPACE] PAUSE/RESUME &nbsp;•&nbsp; [H] HIDE HUD
+          </div>
+        </div>
       </div>
 
       <!-- Bottom-Left: Input Source Switcher -->
@@ -324,7 +351,12 @@ export class HUD {
     this.numHigh = this.q('#num-high');
 
     this.btnHudToggle = this.q('#btn-hud-toggle');
+    this.btnRecClip = this.q('#btn-rec-clip');
     this.epistemicEl = this.q('#epistemic-badge');
+
+    this.onboardingOverlay = this.q('#echo-onboarding');
+    this.btnOnboardMic = this.q('#onboard-mic');
+    this.btnOnboardDemo = this.q('#onboard-demo');
   }
 
   private q<T extends HTMLElement>(selector: string): T {
@@ -416,6 +448,7 @@ export class HUD {
       btn.addEventListener('click', () => {
         this.audio.setGeneratorWaveform(wave);
         this.waveButtons.forEach((b, w) => b.classList.toggle('active', w === wave));
+        this.onPresetChange?.();
       });
     });
 
@@ -427,22 +460,43 @@ export class HUD {
       const hz = Number(this.freqSlider.value);
       this.audio.setGeneratorFrequency(hz);
       this.freqReadout.textContent = `${hz.toFixed(1)} Hz`;
+      this.onPresetChange?.();
     });
 
     this.gainSlider.addEventListener('input', () => {
       const gain = Number(this.gainSlider.value);
       this.audio.setGeneratorGain(gain);
       this.gainReadout.textContent = gain.toFixed(2);
+      this.onPresetChange?.();
     });
 
     this.btnSweep.addEventListener('click', () => {
       this.audio.toggleGeneratorSweep();
       const active = this.audio.getGeneratorConfig().sweepActive;
       this.btnSweep.classList.toggle('active', active);
+      this.onPresetChange?.();
     });
 
     this.btnHudToggle.addEventListener('click', () => {
       this.toggleHud();
+    });
+
+    this.btnRecClip.addEventListener('click', () => {
+      this.onRecordClipToggle?.();
+    });
+
+    this.btnOnboardMic.addEventListener('click', () => {
+      this.dismissOnboarding();
+      void this.activateMicrophone();
+    });
+
+    this.btnOnboardDemo.addEventListener('click', () => {
+      this.dismissOnboarding();
+      if (!this.audio.getGeneratorConfig().sweepActive) {
+        this.audio.toggleGeneratorSweep(true);
+        this.btnSweep.classList.add('active');
+      }
+      void this.activateGenerator();
     });
   }
 
@@ -555,6 +609,25 @@ export class HUD {
     this.modalRow.style.display = 'none';
   }
 
+  public dismissOnboarding(): void {
+    this.onboardingOverlay.classList.add('dismissed');
+  }
+
+  public setClipRecordState(isRecording: boolean, label: string): void {
+    this.btnRecClip.classList.toggle('recording', isRecording);
+    this.btnRecClip.textContent = label;
+  }
+
+  public syncGeneratorUI(): void {
+    const cfg = this.audio.getGeneratorConfig();
+    this.waveButtons.forEach((b, w) => b.classList.toggle('active', w === cfg.waveform));
+    this.freqSlider.value = String(Math.round(cfg.frequency));
+    this.freqReadout.textContent = `${cfg.frequency.toFixed(1)} Hz`;
+    this.gainSlider.value = String(cfg.gain);
+    this.gainReadout.textContent = cfg.gain.toFixed(2);
+    this.btnSweep.classList.toggle('active', cfg.sweepActive);
+  }
+
   public toggleHud(): void {
     this.hudHidden = !this.hudHidden;
     this.root.classList.toggle('hud-hidden', this.hudHidden);
@@ -572,17 +645,23 @@ export class HUD {
       this.toggleHud();
       return;
     }
-    if (this.isSoundscapesActive) {
-      if (e.key === '1') {
-        this.setCameraPreset('ORBITAL');
-        this.onCameraPresetSelect?.('ORBITAL');
-      } else if (e.key === '2') {
-        this.setCameraPreset('FLYTHROUGH');
-        this.onCameraPresetSelect?.('FLYTHROUGH');
-      } else if (e.key === '3') {
-        this.setCameraPreset('TOPOGRAPHIC');
-        this.onCameraPresetSelect?.('TOPOGRAPHIC');
-      }
+    if (e.code === 'Space') {
+      e.preventDefault();
+      void this.audio.togglePauseResume();
+      return;
+    }
+    const keyMap: Record<string, ExperienceId> = {
+      '0': 'calibration',
+      '1': 'living-sound',
+      '2': 'cymatica',
+      '3': 'universe',
+      '4': 'soundscapes',
+      '5': 'sound-dna',
+    };
+    const targetMode = keyMap[e.key];
+    if (targetMode) {
+      this.setActiveExperience(targetMode);
+      this.onExperienceSelect?.(targetMode);
     }
   }
 

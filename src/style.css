@@ -421,3 +421,70 @@ input[type='range'].swiss-range::-moz-range-thumb {
 .meter-fill.peak {
   background: var(--accent-amber);
 }
+
+/* Top-Right Action Strip */
+.hud-top-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.hud-toggle-btn.recording {
+  border-color: var(--accent-amber);
+  color: var(--accent-amber);
+}
+
+/* First-Visit Onboarding Overlay */
+.onboarding-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(6, 6, 8, 0.78);
+  pointer-events: auto;
+}
+
+.onboarding-overlay.dismissed {
+  display: none;
+}
+
+.onboarding-plaque {
+  width: 420px;
+  max-width: calc(100vw - 40px);
+  background: var(--bg-obsidian);
+  border: 1px solid var(--hairline-strong);
+  padding: 22px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.onboarding-title {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.28em;
+  color: var(--fg-bone);
+}
+
+.onboarding-copy {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.55;
+  color: var(--fg-tungsten);
+}
+
+.onboarding-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.onboarding-hints {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  color: var(--fg-tungsten);
+  border-top: 1px solid var(--hairline);
+  padding-top: 10px;
+}

@@ -339,6 +339,41 @@ export class AudioEngine {
     }
   }
 
+  public async togglePauseResume(): Promise<boolean> {
+    if (this.activeSource === 'file') {
+      await this.toggleFilePlayPause();
+      return this.audioEl ? this.audioEl.paused : false;
+    }
+    if (!this.ctx) return false;
+    if (this.ctx.state === 'running') {
+      await this.ctx.suspend();
+      return true;
+    }
+    if (this.ctx.state === 'suspended') {
+      await this.ctx.resume();
+      return false;
+    }
+    return false;
+  }
+
+  public applyGeneratorPreset(preset: {
+    waveform?: GeneratorWaveform;
+    frequency?: number;
+    gain?: number;
+    sweepActive?: boolean;
+  }): void {
+    if (preset.waveform) this.setGeneratorWaveform(preset.waveform);
+    if (typeof preset.frequency === 'number' && Number.isFinite(preset.frequency)) {
+      this.setGeneratorFrequency(preset.frequency);
+    }
+    if (typeof preset.gain === 'number' && Number.isFinite(preset.gain)) {
+      this.setGeneratorGain(preset.gain);
+    }
+    if (typeof preset.sweepActive === 'boolean') {
+      this.toggleGeneratorSweep(preset.sweepActive);
+    }
+  }
+
   public stop(): void {
     this.teardownActiveSource();
   }
